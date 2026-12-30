@@ -10,6 +10,11 @@ import {
   getOriginLogValue,
   type OriginDecision,
 } from "./http-origin.js";
+import {
+  MCP_ALLOWED_METHODS,
+  METHOD_NOT_ALLOWED_BODY,
+  isMcpTransportMethod,
+} from "./http-methods.js";
 
 export interface StreamableHttpTransportLifecycle extends Transport {
   handleRequest(
@@ -104,6 +109,13 @@ async function handleRequest(
 
   if (req.method === "OPTIONS") {
     res.status(204).end();
+    return;
+  }
+
+  if (!isMcpTransportMethod(req.method)) {
+    res.setHeader("Allow", MCP_ALLOWED_METHODS);
+    res.setHeader("Content-Type", "application/json");
+    res.status(405).json(METHOD_NOT_ALLOWED_BODY);
     return;
   }
 

@@ -9,6 +9,11 @@ import {
   getOriginLogValue,
   type OriginDecision,
 } from "./http-origin.js";
+import {
+  MCP_ALLOWED_METHODS,
+  METHOD_NOT_ALLOWED_BODY,
+  isMcpTransportMethod,
+} from "./http-methods.js";
 
 const port = parseInt(process.env.PORT ?? "3001", 10);
 const localOrigins = [
@@ -83,6 +88,13 @@ app.all("/mcp", async (req, res) => {
 
   if (req.method === "OPTIONS") {
     res.status(204).end();
+    return;
+  }
+
+  if (!isMcpTransportMethod(req.method)) {
+    res.setHeader("Allow", MCP_ALLOWED_METHODS);
+    res.setHeader("Content-Type", "application/json");
+    res.status(405).json(METHOD_NOT_ALLOWED_BODY);
     return;
   }
 
