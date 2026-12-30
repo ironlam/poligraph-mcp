@@ -3,6 +3,9 @@ export const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
   "https://poligraph-mcp.vercel.app",
 ]);
 
+// GET et DELETE restent annoncés : le serveur y répond 405 (voir
+// http-methods.ts), et un client navigateur doit pouvoir lire ce 405 au lieu
+// d'une erreur CORS, que le SDK client traiterait comme une panne.
 export const CORS_ALLOW_METHODS = "POST, GET, DELETE, OPTIONS";
 export const CORS_ALLOW_HEADERS =
   "Content-Type, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID";

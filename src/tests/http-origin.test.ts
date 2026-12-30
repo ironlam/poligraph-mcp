@@ -7,6 +7,7 @@ import {
 } from "../vercel-handler.js";
 import {
   CORS_ALLOW_HEADERS,
+  CORS_ALLOW_METHODS,
   CORS_EXPOSE_HEADERS,
   DEFAULT_ALLOWED_ORIGINS,
   OriginConfigurationError,
@@ -651,4 +652,42 @@ test("the nominal Vercel path uses the MCP factories without logging request met
   assert.equal(context.calls.serverClose, 0);
   assert.equal(context.calls.transportClose, 0);
   assert.deepEqual(messages, []);
+});
+
+for (const method of ["GET", "DELETE", "PUT"]) {
+  test(`the Vercel handler answers ${method} with 405 without opening the transport`, async () => {
+    const context = createHandlerTestContext();
+    const request = createRequest(method, "https://mcp.poligraph.fr");
+
+    await context.handler(request, context.response);
+
+    assert.equal(context.responseState.statusCode, 405);
+    assert.equal(context.responseState.headers.get("allow"), "POST, OPTIONS");
+    assert.deepEqual(context.responseState.body, {
+      jsonrpc: "2.0",
+      error: { code: -32000, message: "Method not allowed." },
+      id: null,
+    });
+    assert.equal(
+      context.responseState.headers.get("access-control-allow-origin"),
+      "https://mcp.poligraph.fr",
+    );
+    assertNoMcpResourceInitialization(context, `${method} request`);
+  });
+}
+
+test("the Vercel handler still rejects a forbidden GET with 403 before 405", async () => {
+  console.warn = () => {};
+  const context = createHandlerTestContext();
+  const request = createRequest("GET", "https://evil.example");
+
+  await context.handler(request, context.response);
+
+  assert.equal(context.responseState.statusCode, 403);
+  assertNoMcpResourceInitialization(context, "forbidden GET");
+});
+
+test("CORS keeps GET and DELETE so browser clients can read the 405", () => {
+  assert.match(CORS_ALLOW_METHODS, /GET/);
+  assert.match(CORS_ALLOW_METHODS, /DELETE/);
 });
